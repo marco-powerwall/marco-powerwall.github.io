@@ -19,7 +19,7 @@ jobs:
             --data-urlencode "scope=openid offline_access energy_device_data" \
             --data-urlencode "audience=https://fleet-api.prd.eu.vn.cloud.tesla.com")
           TOKEN=$(echo "$TOKEN_JSON" | python3 -c "import sys,json; print(json.load(sys.stdin).get('access_token',''))")
-          if [ -z "$TOKEN" ]; then echo "Token non ottenuto"; exit 1; fi
+          if [ -z "$TOKEN" ]; then echo "Token non ottenuto"; echo "$TOKEN_JSON" | python3 -c "import sys,json; d=json.load(sys.stdin); print('error:', d.get('error')); print('error_description:', d.get('error_description'))"; echo "lunghezza CLIENT_ID: ${#TESLA_CLIENT_ID}"; echo "lunghezza CLIENT_SECRET: ${#TESLA_CLIENT_SECRET}"; exit 1; fi
           echo "Token partner ottenuto"
           curl -s -w "\nHTTP %{http_code}\n" -X POST https://fleet-api.prd.eu.vn.cloud.tesla.com/api/1/partner_accounts \
             -H "Authorization: Bearer $TOKEN" \
