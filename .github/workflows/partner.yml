@@ -1,0 +1,27 @@
+name: Registra dominio Tesla
+on:
+  workflow_dispatch:
+jobs:
+  registra:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Registrazione partner Tesla EU
+        env:
+          TESLA_CLIENT_ID: ${{ secrets.TESLA_CLIENT_ID }}
+          TESLA_CLIENT_SECRET: ${{ secrets.TESLA_CLIENT_SECRET }}
+        run: |
+          set -e
+          TOKEN_JSON=$(curl -s -X POST https://fleet-auth.prd.vn.cloud.tesla.com/oauth2/v3/token \
+            -H "Content-Type: application/x-www-form-urlencoded" \
+            --data-urlencode "grant_type=client_credentials" \
+            --data-urlencode "client_id=$TESLA_CLIENT_ID" \
+            --data-urlencode "client_secret=$TESLA_CLIENT_SECRET" \
+            --data-urlencode "scope=openid offline_access energy_device_data" \
+            --data-urlencode "audience=https://fleet-api.prd.eu.vn.cloud.tesla.com")
+          TOKEN=$(echo "$TOKEN_JSON" | python3 -c "import sys,json; print(json.load(sys.stdin).get('access_token',''))")
+          if [ -z "$TOKEN" ]; then echo "Token non ottenuto"; exit 1; fi
+          echo "Token partner ottenuto"
+          curl -s -w "\nHTTP %{http_code}\n" -X POST https://fleet-api.prd.eu.vn.cloud.tesla.com/api/1/partner_accounts \
+            -H "Authorization: Bearer $TOKEN" \
+            -H "Content-Type: application/json" \
+            -d '{"domain":"marco-powerwall.github.io"}'
