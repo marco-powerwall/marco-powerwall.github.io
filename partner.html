@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="it">
+<head><meta charset="utf-8"><title>Registrazione Tesla</title></head>
+<body>
+<h1>Registrazione dominio Tesla</h1>
+<p>Incolla Client ID e Client Secret della tua applicazione Tesla. Restano nel tuo browser e vengono inviati solo a Tesla.</p>
+<label>Client ID<br><input id="cid" size="60" autocomplete="off"></label><br><br>
+<label>Client Secret<br><input id="secret" size="60" type="password" autocomplete="off"></label><br><br>
+<button id="go">Registra dominio</button>
+<pre id="out"></pre>
+<script>
+document.getElementById('go').onclick = async () => {
+  const out = document.getElementById('out');
+  out.textContent = 'Invio a Tesla...';
+  try {
+    const body = new URLSearchParams({
+      grant_type: 'client_credentials',
+      client_id: document.getElementById('cid').value.trim(),
+      client_secret: document.getElementById('secret').value.trim(),
+      scope: 'openid offline_access energy_device_data',
+      audience: 'https://fleet-api.prd.eu.vn.cloud.tesla.com'
+    });
+    const tok = await fetch('https://fleet-auth.prd.vn.cloud.tesla.com/oauth2/v3/token', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+      body
+    });
+    const tokJson = await tok.json().catch(() => ({}));
+    if (!tok.ok) { out.textContent = 'Errore token HTTP ' + tok.status + ': ' + JSON.stringify(tokJson); return; }
+    const reg = await fetch('https://fleet-api.prd.eu.vn.cloud.tesla.com/api/1/partner_accounts', {
+      method: 'POST',
+      headers: {'Authorization': 'Bearer ' + tokJson.access_token, 'Content-Type': 'application/json'},
+      body: JSON.stringify({domain: 'marco-powerwall.github.io'})
+    });
+    const regText = await reg.text();
+    out.textContent = 'Registrazione HTTP ' + reg.status + ': ' + regText;
+  } catch (e) {
+    out.textContent = 'Errore: ' + e.message;
+  }
+};
+</script>
+</body>
+</html>
